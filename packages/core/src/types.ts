@@ -40,6 +40,8 @@ export interface LikeRequest {
   /** @deprecated Unsigned credited referrals are rejected after activation. */
   referrerUrl?: string;
   referral?: import("./referrals").ReferralEnvelope;
+  personalReferral?: import("./personal").PersonalReferral;
+  personalQuoteExpiry?: string;
   count: number;
 }
 export interface LikeQuote {
@@ -61,6 +63,7 @@ export type TransactionStatus =
   | "finalized"
   | "retracted";
 export interface LikeReceipt {
+  personalReferral?: { sharer: string; amount: string; shareDigest: string };
   txHash: string;
   blockHash: string;
   blockNumber?: string;

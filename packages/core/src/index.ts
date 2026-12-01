@@ -38,3 +38,8 @@ export type { PageEconomics, PagePolicy, PolicySelection, EconomicTerms, Economi
 
 export { recoverClaimTransaction } from './claim-recovery';
 export type { ClaimRecovery, ClaimRecoveryResult } from './claim-recovery';
+
+export * from "./personal";
+export * from './commerce';
+
+export { COMPACT_SHARE_PATTERN, compactPersonalShareToken, expandCompactPersonalShareToken } from "./personal-transport";

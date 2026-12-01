@@ -17,13 +17,12 @@
       "node",
       "vite/client"
     ],
-    "baseUrl": ".",
     "paths": {
       "@wika/core": [
-        "packages/core/src/index.ts"
+        "./packages/core/src/index.ts"
       ],
       "@wika/react": [
-        "packages/react/src/index.tsx"
+        "./packages/react/src/index.tsx"
       ]
     }
   },

@@ -20,6 +20,7 @@ export interface WikaLikeProps {
   url: string;
   referrerUrl?: string;
   /** Called after account selection. Host source comes from server configuration. */
+  personalReferral?: import("@wika/core").PersonalReferral;
   getReferral?: (payer: string, target: string, count: number) => Promise<ReferralEnvelope>;
   fixedCount?: number;
   onBroadcast?: (hash: string) => void;
@@ -50,6 +51,7 @@ export function WikaLike({
   url,
   referrerUrl = "",
   getReferral,
+  personalReferral,
   fixedCount,
   onBroadcast,
   onAttempt,
@@ -208,7 +210,7 @@ export function WikaLike({
     }
     setQuoteLoading(true);
     Promise.resolve(getReferral?.(account.address, url, fixedCount ?? Number(count)))
-      .then(referral => client.quoteLike(account.address, { url, referrerUrl, count: fixedCount ?? Number(count), referral }))
+      .then(referral => client.quoteLike(account.address, { url, referrerUrl, count: fixedCount ?? Number(count), referral, personalReferral }))
       .then(
         (value) => {
           if (active) {
@@ -235,6 +237,7 @@ export function WikaLike({
     url,
     referrerUrl,
     getReferral,
+    personalReferral,
     fixedCount,
     count,
     busy,
@@ -446,7 +449,11 @@ export function WikaLike({
                     {quoteError && <p role="alert">{quoteError} <button type="button" onClick={() => setRetry(v=>v+1)}>Refresh quote</button></p>}
                     {quote && (
                       <>
-                        {quote.economicQuote?.economics && <div aria-label="Payout policy"><p>{quote.economicQuote.economics.policy.ownerBps/100}% owner · {quote.economicQuote.economics.policy.supporterBps/100}% supporters · {quote.economicQuote.economics.policy.referralBps/100}% referrals · {quote.economicQuote.economics.policy.protocolBps/100}% protocol.</p><p>{quote.economicQuote.economics.referralToTarget?'Unused referral goes to target-owner entitlement.':'Referral goes to the recipient below.'} Owner entitlement may be held in escrow. Gross cost is shown; your own owner allocation may be retained. Supporter budget does not predict a return.</p><p>{quote.economicQuote.economics.policy.model===0?'Endorsement debit at most':'Endorsement debit'}: {amount(BigInt(quote.economicQuote.economics.cost)-BigInt(quote.economicQuote.economics.retainedOwner))}. Network fees are additional.</p><p>Owner: {amount(BigInt(quote.economicQuote.economics.ownerAmount))} · Supporters: {amount(BigInt(quote.economicQuote.economics.supporterBudget))} · Referral: {amount(BigInt(quote.economicQuote.economics.referralAmount))} · Protocol: {amount(BigInt(quote.economicQuote.economics.protocolAmount))}. Retained owner allocation: {amount(BigInt(quote.economicQuote.economics.retainedOwner))}.</p></div>}
+                        {quote.economicQuote?.economics && <div aria-label="Payout policy"><p>{quote.economicQuote.economics.policy.ownerBps/100}% owner · {quote.economicQuote.economics.policy.supporterBps > 0 && `${quote.economicQuote.economics.policy.supporterBps/100}% supporters · `}{quote.economicQuote.economics.policy.referralBps/100}% referrals · {quote.economicQuote.economics.policy.protocolBps/100}% protocol.</p><p>{quote.economicQuote.economics.referralToTarget?'Unused referral goes to target-owner entitlement.':'Referral goes to the recipient below.'} Owner entitlement may be held in escrow. Gross cost is shown; your own owner allocation may be retained.{quote.economicQuote.economics.policy.supporterBps > 0 && " Future supporter payouts depend on later payments."}</p><p>{quote.economicQuote.economics.policy.model===0?'Endorsement debit at most':'Endorsement debit'}: {amount(BigInt(quote.economicQuote.economics.cost)-BigInt(quote.economicQuote.economics.retainedOwner))}. Network fees are additional.</p><p>Owner: {amount(BigInt(quote.economicQuote.economics.ownerAmount))}{quote.economicQuote.economics.policy.supporterBps > 0 && ` · Supporters: ${amount(BigInt(quote.economicQuote.economics.supporterBudget))}`} · Referral: {amount(BigInt(quote.economicQuote.economics.referralAmount))} · Protocol: {amount(BigInt(quote.economicQuote.economics.protocolAmount))}. Retained owner allocation: {amount(BigInt(quote.economicQuote.economics.retainedOwner))}.</p></div>}
+                        {quote.request.personalReferral && quote.economicQuote && <dl>
+                          <dt>Personal referral recipient</dt><dd>{quote.economicQuote.terms.recipient}</dd>
+                          <dt>Referral allocation</dt><dd>{amount(BigInt(quote.economicQuote.terms.referralAmount))}</dd>
+                        </dl>}
                         {quote.referralQuote && <dl>
                           <dt>Referral host</dt><dd>{quote.referralQuote.terms.source}</dd>
                           <dt>Referral recipient</dt><dd>{quote.referralQuote.terms.recipient}</dd>
@@ -503,3 +510,4 @@ export function WikaLike({
 }
 export { WikaClaim } from "./claim";
 export type { WikaClaimProps } from "./claim";
+export * from './commerce';

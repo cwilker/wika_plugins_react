@@ -263,7 +263,7 @@ export async function quoteEconomics(
   ] as const)
     terms[k] = decimal(t[k]);
   terms.targetPeriod = t.targetPeriod == null ? null : decimal(t.targetPeriod);
-  if (terms.version !== 2 || ![0, 1].includes(terms.policy.model))
+  if (terms.version !== 2 || ![0, 1, 2].includes(terms.policy.model))
     throw new Error("Unsupported economic policy.");
   const termsHash = blake2AsHex(decoded.toU8a(), 256);
   if (

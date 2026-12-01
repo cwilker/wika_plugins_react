@@ -73,10 +73,11 @@ export function PayoutEditor({
     <fieldset disabled={disabled} className="wika-economics">
       <legend>Payout split</legend>
       <p>
-        Current: {p.ownerBps / 100}% owner · {p.supporterBps / 100}% supporters
-        · {p.referralBps / 100}% referrals · {p.protocolBps / 100}% protocol.
+        Current: {p.ownerBps / 100}% owner · {p.supporterBps > 0 && `${p.supporterBps / 100}% supporters · `}{p.referralBps / 100}% referrals · {p.protocolBps / 100}% protocol.
       </p>
-      {readOnly ? (
+      {p.model === 2 ? (
+        <p>The network-wide split applies to this page.</p>
+      ) : readOnly ? (
         <p>
           Ownership replacement inherits the effective policy. An incoming owner
           may configure it after activation if no payment has locked it.

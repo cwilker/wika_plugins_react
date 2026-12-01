@@ -15,3 +15,20 @@ Page identity v1 uses the Rust fixture corpus: ASCII URIs, A-label hostnames, pe
 `WikaPortfolioClient` discovers account-filtered ownership periods, pending replacements and unfinished verification requests from the financial GraphQL indexer. It verifies chain identity and replay start, pins cursor batches to a finalized indexed snapshot, normalizes Wika SS58 addresses and preserves exact period ids. The default browser fetch retains its required global receiver; metadata processing timestamps normalize to ISO whether the query service returns milliseconds, numeric strings or ISO text. Invalid/missing times remain unavailable. Discovery records are hints; read node state through `claims.getPage` / `getPeriod` before displaying balances and use normal quotes/submissions for actions. `claims.getFinalizedHeight()` supplies the snapshot cap. The owners example implements pagination, lag labels and node confirmation.
 
 The complete release still needs the remaining Linux/AMD64 integration, benchmarking and production configuration/review. Automatic portfolio discovery in the native extension remains future work. The node's old marker claim call is disabled on runtime 402.
+
+### Purchases and access
+
+The commerce exports provide canonical version-1 order/terms hashing, validation,
+`createCommerceClient`, typed `PurchaseOrder`/`PurchaseTerms` and the opt-in plain
+JavaScript `bindPurchaseButtons` integration. They use dedicated native wallet
+checkout, never paid likes. Authenticate through the merchant before creating an
+order; verify finalized payment and enforce content access on the server.
+See [working Studio and backend toolkit](../../../wika_commerce/README.md).
+
+### Compact personal referral URLs
+
+`encodeCompactPersonalShare(referral)` produces a 187-character `c1.` Base64url transport. `decodeCompactPersonalShare(token, target)` reconstructs the original signed authorization using the surrounding canonical article address (or the explicit target on a Discovery fallback link). Always verify it with `verifyPersonalShareSignature`; decoding alone does not authenticate the target or referrer. Wrong destinations or modified fields fail verification. No server lookup is used.
+
+Keep `encodePersonalShare` / `decodePersonalShare` for the original hex SCALE authorization and chain receipt digests. Compact transport retains the full genesis hash, AccountId32, exact millisecond timestamps and signature. Lifetime is positive and at most 30 days; issued time must fit 48 bits. Existing hex links remain supported by the wallet; old wallet builds need an update to read compact links.
+
+For small browser bundles, import `compactPersonalShareToken(hexToken)` and `expandCompactPersonalShareToken(compactToken, target)` from `@wika/core/personal-transport`. These convert transport bytes without loading a chain client, type registry or cryptography. They do not verify signatures; the normal wallet verification remains required.

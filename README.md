@@ -1,5 +1,8 @@
 # Wika web libraries
 
+This SDK belongs to the [Wika shared workspace](../README.md). Install from the workspace root using its lockfile. Canonical page identity is maintained in `packages/shared` and embedded into standalone SDK bundles at build time.
+
+
 Reusable paid Like buttons for Wika Node 4.x. This replaces the old standalone React prototype with two TypeScript packages:
 
 - **`@wika/core`** — framework-independent chain reads, live page subscriptions, exact token amounts, fee quotes, finalized transaction monitoring, and a browser wallet adapter.
@@ -13,7 +16,9 @@ The core has no React or DOM requirement for chain operations. Browser wallet ac
 Use Node **22.12+ (22.x), 24.x, or 26+** and npm. From this repository:
 
 ```sh
+cd ..
 npm ci
+cd wika_plugins_react
 npm run check
 npm run dev
 ```

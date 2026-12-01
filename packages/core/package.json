@@ -16,6 +16,16 @@
         "types": "./dist/index.d.cts",
         "default": "./dist/index.cjs"
       }
+    },
+    "./personal-transport": {
+      "import": {
+        "types": "./dist/personal-transport.d.ts",
+        "default": "./dist/personal-transport.js"
+      },
+      "require": {
+        "types": "./dist/personal-transport.d.cts",
+        "default": "./dist/personal-transport.cjs"
+      }
     }
   },
   "files": [
@@ -24,7 +34,7 @@
   ],
   "sideEffects": false,
   "scripts": {
-    "build": "tsup src/index.ts --format esm,cjs --dts --clean --sourcemap"
+    "build": "tsup src/index.ts src/personal-transport.ts --format esm,cjs --dts --clean --sourcemap"
   },
   "dependencies": {
     "@polkadot/api": "16.5.6",
@@ -34,5 +44,8 @@
   },
   "engines": {
     "node": ">=22"
+  },
+  "devDependencies": {
+    "@wika/shared": "0.1.0"
   }
 }

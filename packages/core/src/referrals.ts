@@ -1,3 +1,4 @@
+import { personalReferralReceipt } from "./personal";
 import { quoteEconomics, hashEconomicTerms, type EconomicTerms } from './economics';
 import { TypeRegistry } from '@polkadot/types/create';
 import type { ApiPromise } from '@polkadot/api';
@@ -189,7 +190,7 @@ export function signingExpiry(blockNumber: string, era: string): string | null {
   if(phase>=period || current<phase)throw new Error('Invalid signing era phase.');
   return (((current-phase)/period)*period+phase+period).toString();
 }
-export async function recoverDirectPayment(api: ApiPromise, input: {payer:string;target:string;count:number;nextBlock:string;txHash?:string|null;deathBlock?:string|null}): Promise<{
+export async function recoverDirectPayment(api: ApiPromise, input: {payer:string;target:string;count:number;shareDigest?:string;nextBlock:string;txHash?:string|null;deathBlock?:string|null}): Promise<{
  state:'pending'|'finalized'|'failed'|'expired';nextBlock:string;receipt?:import('./types').LikeReceipt;
 }> {
  const tip=await api.rpc.chain.getHeader(await api.rpc.chain.getFinalizedHead());
@@ -198,15 +199,20 @@ export async function recoverDirectPayment(api: ApiPromise, input: {payer:string
   const hash=(await api.rpc.chain.getBlockHash(next.toString())).toHex(),at=await api.at(hash);
   const [block,events]=await Promise.all([api.rpc.chain.getBlock(hash),at.query.system.events()]);
   const txIndex=input.txHash?block.block.extrinsics.findIndex(tx=>tx.hash.toHex()===input.txHash):-1;
-  for(const r of events as unknown as Iterable<{phase:{isApplyExtrinsic:boolean;asApplyExtrinsic:{toNumber():number}};event:{section:string;method:string;data:{toJSON():unknown}}}>){
+  const records = Array.from(events as unknown as Iterable<{phase:{isApplyExtrinsic:boolean;asApplyExtrinsic:{toNumber():number}};event:{section:string;method:string;data:ArrayLike<{toString():string;toHex?():string}> & {toJSON():unknown}}}>);
+  for (const r of records){
    if(!r.phase.isApplyExtrinsic)continue;
    const index=r.phase.asApplyExtrinsic.toNumber(),e=r.event;
    if(txIndex>=0 && index===txIndex && e.section==='system' && e.method==='ExtrinsicFailed')return{state:'failed',nextBlock:(next+1n).toString()};
    if(e.section==='likes' && e.method==='Liked'){
+    const paid = records.find(row => row.phase.isApplyExtrinsic && row.phase.asApplyExtrinsic.toNumber() === index
+      && row.event.section === "likes" && row.event.method === "PersonalReferralPaid");
+    const personal = paid ? personalReferralReceipt(paid.event.data) : undefined;
+    if (input.shareDigest ? personal?.shareDigest !== input.shareDigest : personal) continue;
     const d=e.data.toJSON() as unknown[];
     if(u8aToHex(decodeAddress(String(d[0])))===u8aToHex(decodeAddress(input.payer)) &&
       new TextDecoder().decode(hexToU8a(String(d[1])))===canonicalPageUrl(input.target) && Number(d[2])===input.count &&
-      (!input.txHash || index===txIndex))return{state:'finalized',nextBlock:(next+1n).toString(),receipt:{txHash:block.block.extrinsics[index].hash.toHex(),blockHash:hash,blockNumber:next.toString()}};
+      (!input.txHash || index===txIndex))return{state:'finalized',nextBlock:(next+1n).toString(),receipt:{txHash:block.block.extrinsics[index].hash.toHex(),blockHash:hash,blockNumber:next.toString(),...(personal ? {personalReferral:personal} : {})}};
    }
   }
   if(input.deathBlock && next>=BigInt(input.deathBlock))return{state:'expired',nextBlock:(next+1n).toString()};

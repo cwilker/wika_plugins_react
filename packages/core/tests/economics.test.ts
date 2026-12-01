@@ -1,10 +1,12 @@
 import { describe, it, expect } from "vitest";
+import { stringToHex } from "@polkadot/util";
 import { TypeRegistry } from "@polkadot/types/create";
 import {
   policySelection,
   parsePercentage,
   hashEconomicTerms,
   hashPagePolicy,
+  quoteEconomics,
   type PageEconomics,
 } from "../src/economics";
 import fixture from "./fixtures/economic-terms-v2.json";
@@ -69,6 +71,25 @@ describe("page economics commitments", () => {
     expect(() =>
       policySelection({ ...state, active: false }, 2500, 6000, 1400, true)
     ).toThrow(/not active/);
+  });
+  it("quotes the retired-queue split from runtime SCALE data", async () => {
+    const original = fixture.terms;
+    const policy = { ...original.policy, model: 2, ownerBps: 9000, supporterBps: 0, referralBps: 900, rounds: 0 };
+    const terms = {
+      ...original, policy, policyHash: hashPagePolicy(api, original.target, policy),
+      ownerAmount: "900000000000", supporterBudget: "0", referralAmount: "90000000000",
+    };
+    const encoded = registry.createType("Result<WikaEconomicTermsV2,DispatchError>", {
+      Ok: { ...terms, target: stringToHex(terms.target), source: stringToHex(terms.source) },
+    });
+    const mock = {
+      registry,
+      rpc: { state: { call: async () => encoded }, chain: { getHeader: async () => ({ number: 42 }) } },
+      at: async () => ({ query: { timestamp: { now: async () => 1000 } } }),
+    } as unknown as Parameters<typeof quoteEconomics>[0];
+    const quote = await quoteEconomics(mock, terms.payer, terms.target, terms.source, 1, terms.authorizationId, terms.genesisHash);
+    expect(quote.economics).toMatchObject({ policy: { model: 2 }, supporterBudget: "0" });
+    expect(quote.termsHash).toBe(hashEconomicTerms(api, terms));
   });
   it("matches runtime SCALE fixtures and commits the policy, routing and account", () => {
     expect(

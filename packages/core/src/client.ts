@@ -1,3 +1,4 @@
+import { personalShareForCall, quotePersonalReferral, SHARE_LIFETIME_MS } from "./personal";
 import { getPageEconomics, quoteEconomics } from "./economics";
 import { WikaReferralClient, validateReferral, referralPayloadForCall, recoverReferral, recoverDirectPayment } from "./referrals";
 import { submitFinalized } from "./transactions";
@@ -98,6 +99,13 @@ export class WikaClient implements WikaClientLike {
   async disconnect(): Promise<void> {
     if (this.ownsConnection) await this.api.disconnect();
   }
+  async preparePersonalShare(address: string, url: string) {
+    if (!this.api.tx.likes?.likeWithPersonalReferral) throw new Error("This network does not support personal referrals.");
+    const view = await this.api.at(await this.api.rpc.chain.getFinalizedHead());
+    const issuedAt = BigInt((await view.query.timestamp.now()).toString());
+    return { genesisHash: this.api.genesisHash.toHex(), target: this.pageIdentity(url), sharer: address,
+      issuedAt: issuedAt.toString(), expiresAt: (issuedAt + SHARE_LIFETIME_MS).toString() };
+  }
   async getFinalizedCheckpoint() {
     const hash=(await this.api.rpc.chain.getFinalizedHead()).toHex();
     return {blockHash:hash,blockNumber:(await this.api.rpc.chain.getHeader(hash)).number.toString(),genesisHash:this.api.genesisHash.toHex()};
@@ -194,9 +202,13 @@ export class WikaClient implements WikaClientLike {
       referrerUrl: input.referrerUrl ? this.pageIdentity(input.referrerUrl) : "",
       count: input.count,
       referral: input.referral,
+      personalReferral: input.personalReferral,
+      personalQuoteExpiry: input.personalQuoteExpiry,
       economicTerms: input.economicTerms,
       economicsVersion:input.economicsVersion,
     };
+    if (request.personalReferral && (request.referral || request.referrerUrl || request.personalReferral.share.target !== request.url))
+      throw new Error("Personal referral does not match this payment.");
     if (request.referrerUrl && !request.referral && this.api.tx.likes.likeWithReferral)
       throw new Error('SignedReferralRequired: supply a host-signed authorization or remove referrerUrl.');
     if (request.referral && (request.referral.payload.count !== request.count || (request.referrerUrl && request.referrerUrl !== request.referral.payload.sourcePage))) throw new Error('Referral request mismatch.');
@@ -205,7 +217,11 @@ export class WikaClient implements WikaClientLike {
     const version=active?2:1;
     if(input.economicsVersion!==undefined&&input.economicsVersion!==version)throw new Error('TermsChanged: economic activation changed; review a new quote.');
     request.economicsVersion=version;
-    const economicQuote=active ? referralQuote ?? await quoteEconomics(this.api,address,request.url,'',request.count) : undefined;
+    const personalQuote = request.personalReferral
+      ? await quotePersonalReferral(this.api, address, request.personalReferral, request.count, request.personalQuoteExpiry)
+      : undefined;
+    if (personalQuote) request.personalQuoteExpiry = personalQuote.quoteExpiry;
+    const economicQuote=active ? personalQuote ?? referralQuote ?? await quoteEconomics(this.api,address,request.url,'',request.count) : undefined;
     if(economicQuote && !request.referral) {
       if(input.economicTerms && (input.economicTerms.version!==2 || input.economicTerms.hash!==economicQuote.termsHash))throw new Error('TermsChanged: review a new payout quote before signing.');
       request.economicTerms={version:2,hash:economicQuote.termsHash};
@@ -225,7 +241,10 @@ export class WikaClient implements WikaClientLike {
         "ALREADY_LIKED",
         "This account is already in the reward queue for this URL.",
       );
-    const tx = request.referral
+    const tx = request.personalReferral
+      ? this.api.tx.likes.likeWithPersonalReferral(personalShareForCall(request.personalReferral.share),
+          request.personalReferral.signature, request.count, request.personalQuoteExpiry, request.economicTerms!.hash)
+      : request.referral
       ? this.api.tx.likes.likeWithReferral(referralPayloadForCall(request.referral.payload), request.referral.publicKey, request.referral.signature)
       : request.economicTerms ? this.api.tx.likes.likeWithTerms(request.url,request.count,request.economicTerms.version,request.economicTerms.hash) : this.api.tx.likes.like(request.url, request.referrerUrl, request.count);
     const estimatedFee = integer((await tx.paymentInfo(address)).partialFee);
@@ -275,7 +294,10 @@ export class WikaClient implements WikaClientLike {
         "INSUFFICIENT_BALANCE",
         "Your spendable balance does not cover these likes and the estimated fee.",
       );
-    const tx = quote.request.referral
+    const tx = quote.request.personalReferral
+      ? this.api.tx.likes.likeWithPersonalReferral(personalShareForCall(quote.request.personalReferral.share),
+          quote.request.personalReferral.signature, quote.request.count, quote.request.personalQuoteExpiry, quote.request.economicTerms!.hash)
+      : quote.request.referral
       ? this.api.tx.likes.likeWithReferral(referralPayloadForCall(quote.request.referral.payload), quote.request.referral.publicKey, quote.request.referral.signature)
       : quote.request.economicTerms ? this.api.tx.likes.likeWithTerms(quote.request.url,quote.request.count,quote.request.economicTerms.version,quote.request.economicTerms.hash) : this.api.tx.likes.like(quote.request.url, quote.request.referrerUrl, quote.request.count);
     return submitFinalized(this.api, tx, account, signer, options);

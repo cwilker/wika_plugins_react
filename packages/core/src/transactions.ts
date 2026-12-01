@@ -1,3 +1,4 @@
+import { personalReferralReceipt } from "./personal";
 import type { ApiPromise } from "@polkadot/api";
 import type { SubmittableExtrinsic } from "@polkadot/api/types";
 import type { ISubmittableResult } from "@polkadot/types/types";
@@ -99,13 +100,16 @@ export async function submitFinalized(
             );
             return;
           }
+          const blockHash = status.asFinalized.toHex();
+          const referral = result.events.find(({ event }) => event.section === "likes" && event.method === "PersonalReferralPaid");
+          const receipt = { txHash: tx.hash.toHex(), blockHash,
+            ...(referral ? { personalReferral: personalReferralReceipt(referral.event.data) } : {}) };
           done = true;
           cleanup();
           notify(options.onStatus, "finalized");
-          const blockHash = status.asFinalized.toHex();
           void Promise.resolve().then(() => api.rpc.chain.getHeader(blockHash)).then(header => resolve({
-            txHash: tx.hash.toHex(), blockHash, blockNumber: header.number.toString(),
-          }), () => resolve({ txHash: tx.hash.toHex(), blockHash }));
+            ...receipt, blockNumber: header.number.toString(),
+          }), () => resolve(receipt));
         } else if (
           status.isInvalid ||
           status.isDropped ||
