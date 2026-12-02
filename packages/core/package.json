@@ -26,6 +26,16 @@
         "types": "./dist/personal-transport.d.cts",
         "default": "./dist/personal-transport.cjs"
       }
+    },
+    "./explore": {
+      "import": {
+        "types": "./dist/explore.d.ts",
+        "default": "./dist/explore.js"
+      },
+      "require": {
+        "types": "./dist/explore.d.cts",
+        "default": "./dist/explore.cjs"
+      }
     }
   },
   "files": [
@@ -34,7 +44,7 @@
   ],
   "sideEffects": false,
   "scripts": {
-    "build": "tsup src/index.ts src/personal-transport.ts --format esm,cjs --dts --clean --sourcemap"
+    "build": "tsup src/index.ts src/personal-transport.ts src/explore.ts --format esm,cjs --dts --clean --sourcemap"
   },
   "dependencies": {
     "@polkadot/api": "16.5.6",

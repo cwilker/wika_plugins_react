@@ -1,0 +1,41 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Optional Wika floating toolbar</title><style>body{font:16px/1.65 system-ui;max-width:880px;margin:40px auto;padding:0 20px;color:#172b3b}pre{background:#f1f5f8;padding:18px;border-radius:12px;overflow:auto}code{font-size:.9em}table{border-collapse:collapse}td,th{padding:10px;border:1px solid #ccd7e0;text-align:left}</style>
+<h1>Optional floating toolbar for developers</h1>
+<p>December 2, 2026. Let visitors browse your list of pages with a small, draggable Wika toolbar over the original publisher sites. Your website owns the list; the browser extension supplies the overlay and wallet integration. Discovery is one client of this facility, not a required host for developer playlists.</p>
+<h2>Visitor experience</h2><p>One genuine click opens the selected publisher in one article tab. Previous and Next reuse that tab in your supplied order; a source button returns to your website. Users can drag, minimize or close the bar. Browsing does not require wallet creation, connection or unlock. Like and Comments use Wika Wallet's existing native popup. Generic playlists always use manual like review, including when launched from Discovery itself; they do not inherit Discovery automatic-like consent or any account access grant.</p>
+<h2>Bundled applications</h2><p>The optional browser-only entry point <code>@wika/core/explore</code> contains no chain client, account access or signing code. It is built by the workspace SDK build; no new npm release was published with this feature.</p>
+<pre>import { bindExploreToolbar } from '@wika/core/explore';
+
+const cleanup = bindExploreToolbar(
+  document.querySelector('#explore'),
+  {
+    genesisHash: YOUR_WIKA_NETWORK_GENESIS_HASH,
+    pages: [
+      { url: 'https://example.com/', title: 'First page' },
+      { url: 'https://example.org/', title: 'Second page' },
+    ],
+    position: 0,
+  },
+  error =&gt; { document.querySelector('#status').textContent = error.message; },
+);
+// On component disposal:
+// cleanup();</pre>
+<p>The binding adds the gesture marker, ignores synthetic clicks, manages the button's busy state and returns a cleanup function. An options factory may compute a current playlist synchronously during the click. Loading or fetching options before the click avoids losing the browser gesture.</p>
+<h2>React and custom buttons</h2>
+<pre>import { openExploreToolbar, isExploreToolbarAvailable } from '@wika/core/explore';
+
+&lt;button data-wika-explore onClick={() =&gt; {
+  void openExploreToolbar({ genesisHash, pages, position: 0 }).catch(showError);
+}}&gt;Explore&lt;/button&gt;</pre>
+<p>Render the button when <code>isExploreToolbarAvailable()</code> is true, or explain how to install/update the extension. The availability helper is safe to call during server rendering. The website should remain useful without this optional integration.</p>
+<h2>Plain JavaScript</h2>
+<pre>&lt;button data-wika-explore id="explore"&gt;Explore&lt;/button&gt;
+
+// Inside that button's genuine click handler:
+await window.injectedWeb3.wika.openExplore({ genesisHash, pages, position: 0 });</pre>
+<p>The gesture marker must be present before the click. Calls outside a real marked-button click, subframe launches and synthetic clicks are rejected. The extension adds the internal gesture proof; applications should not supply one.</p>
+<h2>Contract and scope</h2><table><tr><th>Field</th><th>Meaning</th></tr><tr><td>genesisHash</td><td>Expected Wika network, as lowercase 0x plus 64 hex digits. Wallet actions retain network checks; this is not a network-switch or signing authorization.</td></tr><tr><td>pages</td><td>1–200 HTTP/HTTPS page addresses, each at most 254 characters and valid under Wika page identity rules. ASCII/percent-encoded addresses; optional titles at most 300 characters. Fragments are removed and equivalent page identities deduplicated. The first occurrence retains its position in the ordered list.</td></tr><tr><td>position</td><td>Optional zero-based starting index in the supplied list, default 0. A duplicate starting URL selects its first normalized occurrence.</td></tr><tr><td>result</td><td>Promise resolving to { ok: true, count }, where count is the number of unique pages. Errors reject.</td></tr></table>
+<p>Source sites require HTTPS, or HTTP localhost/127.0.0.1/[::1] during development. The extension verifies the live source document and origin before opening the session. A session lasts 45 minutes and is local to its article tab. This first generic API accepts a fixed ordered playlist; it does not fetch developer endpoints, run developer scripts inside the extension, or expose Discovery's feed settings. Discovery's separately validated adapter retains its ranking filters, bounded feed pagination and existing automatic-like consent.</p>
+<p>Navigation requires no connection to Discovery. Wika comments still use the configured comment service, and payments need a working node and wallet approval. Generic launches do not attribute likes to Discovery by default. Signed personal referrals continue through their existing verified review flow; applications should use the established referral tools rather than treating this browsing API as an attribution agreement.</p>
+<h2>Local example</h2><p>See <code>wika_plugins_react/examples/explore-toolbar</code>. Serve that directory with <code>python3 -m http.server 5175 --bind 127.0.0.1</code>, open <code>http://localhost:5175</code>, and click its button with the updated extension installed. The example contains no wallet keys and submits no transaction on launch.</p>
+<h2>Checks</h2><p>The real-browser regression loads the standalone SDK on a non-Discovery source with Discovery requests blocked. It verifies genuine-click enforcement, ordered navigation, Previous/Next, source return, no wallet setup and no requests to Discovery. Background tests cover unsafe/insecure sources, invalid addresses, subframes, missing gestures, and separation from Discovery automatic signing. Existing early-rendering, Radio Garden and compact-layout checks remain in place.</p>
+</html>

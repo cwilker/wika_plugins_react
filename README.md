@@ -213,3 +213,29 @@ Run `npm run test:economics-live` with `WIKA_NODE_URL` pointing to a fresh dispo
 Run `npm run test:economics-browser` with `WIKA_NODE_URL`, `WIKA_EXTENSION_PATH`, `WIKA_OWNERS_REVIEW_URL` (a running loopback owners Vite server), `CHROME_PATH` and `WIKA_ECONOMICS_REPORT_DIR`. This imports only a public development wallet into a temporary profile, verifies native/shared React custom claims plus inherited registration, writes screenshots/reports and removes its temporary page source/profile. Start with fresh fixture URLs; rerunning completed claims requires a fresh test chain or different URLs.
 
 See the [implementation and activation guide](../docs/page-economics-implementation.html). No production launch allocation is embedded in the client.
+
+
+## Optional floating browser toolbar
+
+A website can offer a draggable Previous / Next / Like / Comments toolbar over
+its own playlist. The visitor needs the updated Wika extension; browsing needs
+no account access, wallet setup, unlock or connection to Discovery.
+
+```ts
+import { bindExploreToolbar } from '@wika/core/explore';
+
+const cleanup = bindExploreToolbar(button, {
+  genesisHash: YOUR_WIKA_NETWORK_GENESIS_HASH,
+  pages: [{ url: 'https://example.com/' }, { url: 'https://example.org/' }],
+}, error => { status.textContent = error.message; });
+```
+
+The browser-only subpath has no chain-client dependency. It accepts up to 200
+valid Wika page URLs in supplied order and an optional starting position. HTTPS
+sources and HTTP localhost are supported. A real marked-button click is
+required. No account/site permission is granted; generic playlists always use
+manual like review and do not inherit Discovery automatic signing.
+
+See the [developer guide](docs/floating-toolbar.html) and
+[local plain-JavaScript example](examples/explore-toolbar/README.md). This SDK
+entry point is built from the workspace; no npm release was published here.

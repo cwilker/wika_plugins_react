@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Optional Wika toolbar example</title>
+<style>body{font:17px/1.6 system-ui;max-width:620px;margin:60px auto;padding:0 20px}button{font:inherit;padding:12px 18px;border:0;border-radius:10px;background:#176b94;color:white;cursor:pointer}p{color:#526478}</style>
+<h1>Your website, optional Wika toolbar</h1>
+<p>This example opens a small developer-supplied playlist. It needs the updated Wika extension, but no wallet setup or unlock to browse. Replace the example links with your own pages.</p>
+<button data-wika-explore>Explore these pages</button><p role="status" aria-live="polite"></p>
+<script type="module">
+const button=document.querySelector('button'),status=document.querySelector('[role=status]');
+button.addEventListener('click',async event=>{
+  if(!event.isTrusted)return;
+  button.disabled=true;status.textContent='';
+  try {
+    const provider=window.injectedWeb3?.wika;
+    if(!provider?.openExplore)throw Error('Install or update Wika Wallet, then refresh this example.');
+    await provider.openExplore({
+      // Wika Pilot testnet. Likes still require normal wallet review on this network.
+      genesisHash:'0xe32511b7db36abc5c8ee73731de6a9c0e49ec009897af8dade4a54421007e09c',
+      pages:[{url:'https://example.com/'},{url:'https://example.org/'},{url:'https://example.net/'}],position:0,
+    });
+  }catch(error){status.textContent=error.message;}finally{button.disabled=false;}
+});
+</script></html>
