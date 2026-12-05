@@ -1,6 +1,6 @@
 {
   "name": "@wika/react",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Reusable Wika Like button for React",
   "type": "module",
   "main": "./dist/index.cjs",
@@ -17,7 +17,17 @@
         "default": "./dist/index.cjs"
       }
     },
-    "./styles.css": "./dist/styles.css"
+    "./styles.css": "./dist/styles.css",
+    "./browser": {
+      "import": {
+        "types": "./dist/browser.d.ts",
+        "default": "./dist/browser.js"
+      },
+      "require": {
+        "types": "./dist/browser.d.cts",
+        "default": "./dist/browser.cjs"
+      }
+    }
   },
   "files": [
     "dist",
@@ -27,12 +37,12 @@
     "**/*.css"
   ],
   "scripts": {
-    "build": "tsup src/index.tsx --format esm,cjs --dts --clean --sourcemap && node -e \"require('node:fs').copyFileSync('src/styles.css', 'dist/styles.css')\""
+    "build": "tsup src/index.tsx src/browser.tsx --format esm,cjs --dts --clean --sourcemap && node -e \"require('node:fs').copyFileSync('src/styles.css', 'dist/styles.css')\""
   },
   "peerDependencies": {
     "react": "^18.2.0 || ^19.0.0"
   },
   "dependencies": {
-    "@wika/core": "0.1.0"
+    "@wika/core": "0.2.0"
   }
 }

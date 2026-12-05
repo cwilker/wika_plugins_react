@@ -1,0 +1,9 @@
+{
+  "apiMajor": 1,
+  "minimumExtensionVersion": "2.1.0",
+  "sdkVersion": "0.2.0",
+  "features": ["like", "openComments", "savePage", "purchase", "publishComment", "openExplore", "connect", "operations", "personalLikes"],
+  "limits": {"unresolvedPerOrigin":5,"unresolvedTotal":50,"detailsPerOrigin":200,"detailsTotal":1000,"tombstonesPerOrigin":1000,"tombstonesTotal":10000,"detailMs":2592000000,"tombstoneMs":7776000000,"intentMs":900000},
+  "states": ["review-required","awaiting-approval","approved","submitting","pending","included","finalized","rejected","failed","unknown","completed"],
+  "intent": {"apiMajor":1,"id":"61d7c6ce-ef98-47a6-a6f6-55168a93e0b4","createdAt":1796270400000,"acceptBefore":1796271300000,"appName":"Unchanged static blog","genesisHash":"0xe32511b7db36abc5c8ee73731de6a9c0e49ec009897af8dade4a54421007e09c","action":{"kind":"like","url":"https://example.org/article?view=graph","units":1}}
+}

@@ -32,3 +32,26 @@ See [working Studio and backend toolkit](../../../wika_commerce/README.md).
 Keep `encodePersonalShare` / `decodePersonalShare` for the original hex SCALE authorization and chain receipt digests. Compact transport retains the full genesis hash, AccountId32, exact millisecond timestamps and signature. Lifetime is positive and at most 30 days; issued time must fit 48 bits. Existing hex links remain supported by the wallet; old wallet builds need an update to read compact links.
 
 For small browser bundles, import `compactPersonalShareToken(hexToken)` and `expandCompactPersonalShareToken(compactToken, target)` from `@wika/core/personal-transport`. These convert transport bytes without loading a chain client, type registry or cryptography. They do not verify signatures; the normal wallet verification remains required.
+
+
+### Fixed-price automatic billing (workspace pilot, runtime 411)
+
+The frozen self-hosted browser SDK 0.2.0 does not include these new chain helpers. In the workspace core package, use `hashBillingTerms`, `authorizeBilling`, `readBilling`, `cancelBilling`, `billingCycle`, `billingSchedule`, and `broadcastBilling`. Do not infer payment permission from a purchase, login or automatic-like policy.
+
+```ts
+const terms = {version: 1 as const, origin: location.origin,
+  productId: 'monthly', resourceId: 'publication', title: 'Monthly access',
+  policy: 'Fixed price. Cancel future payments at any time.'};
+const tx = authorizeBilling(api, terms, merchantAddress, '20000000000000', {
+  firstDue, interval: 2592000, retryWindow: 86400, maxPayments: 12,
+});
+// Review the price, schedule, maximum total and fee in your UI first.
+await tx.signAsync(address, {signer: injected.signer, nonce: -1, era: 64});
+// Persist tx.toHex(), tx.hash and the account/network scope before broadcasting.
+await broadcastBilling(tx, showPendingStatus);
+const permissions = await readBilling(api, address); // finalized chain state
+// Cancellation also needs an explicit review, signature and finalized result:
+const cancellation = cancelBilling(api, permissions.mandates[0].id);
+```
+
+Run a merchant worker with only the merchant signing key. Store immutable terms by their hash, verify finalized `SubscriptionPaid` events, deduplicate by mandate/cycle, and grant only the event's scheduled `accessUntil`. Never unlock from a browser callback. Never automatically replay an uncertain approval or charge. `wika_commerce/server/billing.mjs` and `/subscriptions` provide the complete pilot example, including a bounded one-minute test plan. See `docs/automatic-billing-spec.html` in the parent workspace for contract limits and cancellation races.

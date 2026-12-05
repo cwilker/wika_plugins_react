@@ -1,0 +1,16 @@
+{
+  "version": "0.2.0",
+  "apiMajor": 1,
+  "artifacts": {
+    "wika.js": {
+      "bytes": 8135,
+      "gzipBytes": 3471,
+      "integrity": "sha384-DIOAd4grwJqoD0KZUuUNAK7vSUxxLbM6H7LPYcn3GJff5c9CvK0+toniNZnh13rL"
+    },
+    "wika.css": {
+      "bytes": 532,
+      "gzipBytes": 282,
+      "integrity": "sha384-CRcNELUxOXgQIWdiw3WMRo7Br0h1nus1oHaroYIehyxNsfs+C1TkJtQbtZYLACsO"
+    }
+  }
+}
